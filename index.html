@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>OpenHouse Brno 16.5.</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #e8520a;
+      --primary-dark: #c44008;
+      --bg: #f2f1ee;
+      --card-bg: #ffffff;
+      --text: #1a1a1a;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 2rem;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 0.9rem 1rem 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.75rem;
+    }
+
+    header h1 { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.4px; }
+    header .subtitle { font-size: 0.75rem; opacity: 0.85; margin-top: 1px; }
+
+    .hide-btn {
+      background: rgba(255,255,255,0.18);
+      border: 1.5px solid rgba(255,255,255,0.45);
+      color: white;
+      padding: 0.3rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s;
+    }
+    .hide-btn.active { background: white; color: var(--primary); border-color: white; }
+
+    /* ── Filter chips ── */
+    .filters {
+      background: var(--primary-dark);
+      padding: 0 1rem 0.65rem;
+    }
+
+    .filter-group-label {
+      font-size: 0.62rem;
+      color: rgba(255,255,255,0.65);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding-top: 0.5rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .chip-row {
+      display: flex;
+      gap: 0.4rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 1px;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+
+    .chip {
+      flex-shrink: 0;
+      background: rgba(255,255,255,0.13);
+      border: 1.5px solid rgba(255,255,255,0.28);
+      color: rgba(255,255,255,0.95);
+      padding: 0.28rem 0.7rem;
+      border-radius: 20px;
+      font-size: 0.73rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+    .chip.active {
+      background: white;
+      color: var(--primary);
+      border-color: white;
+      font-weight: 700;
+    }
+
+    /* ── Sort / count bar ── */
+    .sort-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.55rem 1rem;
+      background: white;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+    }
+
+    .count-label { color: var(--text-muted); }
+
+    .sort-btn {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    /* ── Cards ── */
+    .cards {
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 1rem;
+      box-shadow: 0 1px 5px rgba(0,0,0,0.07);
+      transition: opacity 0.25s;
+    }
+    .card.visited { opacity: 0.42; }
+
+    /* Card header row */
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.55rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .card-icon { font-size: 1.5rem; line-height: 1; flex-shrink: 0; margin-top: 1px; }
+
+    .card-title-area { flex: 1; min-width: 0; }
+
+    .card-name {
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.25;
+      margin-bottom: 0.22rem;
+    }
+    .card.visited .card-name {
+      text-decoration: line-through;
+      text-decoration-color: #aaa;
+    }
+
+    .type-badge {
+      display: inline-block;
+      font-size: 0.64rem;
+      padding: 0.14rem 0.5rem;
+      border-radius: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .t-hotel        { background: #fef3c7; color: #92400e; }
+    .t-architektura { background: #dbeafe; color: #1e40af; }
+    .t-administrativa{ background: #f3e8ff; color: #7e22ce; }
+    .t-kultura      { background: #fce7f3; color: #9d174d; }
+    .t-prumysl      { background: #fee2e2; color: #991b1b; }
+    .t-vzdelavani   { background: #dcfce7; color: #166534; }
+    .t-wellness     { background: #cffafe; color: #155e75; }
+
+    .check-circle {
+      width: 26px; height: 26px;
+      border: 2px solid #d1d5db;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+      transition: all 0.15s;
+      background: white;
+      user-select: none;
+    }
+    .check-circle.done { background: #22c55e; border-color: #16a34a; color: white; }
+
+    /* Schedule box */
+    .schedule-box {
+      background: #f9f9f7;
+      border-radius: 9px;
+      padding: 0.5rem 0.7rem;
+      margin-bottom: 0.6rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .sched-row {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.84rem;
+    }
+
+    .sched-row + .sched-row {
+      padding-top: 0.35rem;
+      border-top: 1px solid #ececea;
+    }
+
+    .sched-icon { font-size: 0.85rem; flex-shrink: 0; }
+    .sched-text { flex: 1; line-height: 1.3; }
+
+    .badge-last {
+      flex-shrink: 0;
+      background: var(--primary);
+      color: white;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 0.12rem 0.48rem;
+      border-radius: 8px;
+      letter-spacing: 0.2px;
+    }
+    .badge-last.urgent {
+      background: #dc2626;
+    }
+
+    .badge-cap {
+      flex-shrink: 0;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.12rem 0.45rem;
+      border-radius: 8px;
+    }
+
+    /* Note */
+    .note {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 0.6rem;
+      padding-left: 0.1rem;
+    }
+
+    /* Action buttons */
+    .card-actions { display: flex; gap: 0.5rem; }
+
+    .web-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.45rem;
+    }
+
+    .btn-sub {
+      flex: 0 0 auto;
+      padding: 0.42rem 0.65rem;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      text-decoration: none;
+      background: #f3f4f6;
+      color: #374151;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      -webkit-tap-highlight-color: transparent;
+      transition: opacity 0.12s;
+    }
+    .btn-sub:active { opacity: 0.65; }
+
+    .btn {
+      flex: 1;
+      padding: 0.58rem 0.4rem;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      -webkit-tap-highlight-color: transparent;
+      transition: opacity 0.12s;
+    }
+    .btn:active { opacity: 0.65; }
+    .btn-map { background: #e0f2fe; color: #0369a1; }
+    .btn-web { background: #f3f4f6; color: #374151; }
+
+    /* Empty */
+    .empty {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-muted);
+    }
+    .empty-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div>
+      <h1>OpenHouse Brno</h1>
+      <div class="subtitle">Sobota 16. 5. · Bez rezervace</div>
+    </div>
+    <button class="hide-btn" id="hideBtn" onclick="toggleHideVisited()">Skrýt ✓</button>
+  </div>
+
+  <div class="filters">
+    <div class="filter-group-label">Typ</div>
+    <div class="chip-row" id="typeChips">
+      <div class="chip active" data-type="all">Vše</div>
+      <div class="chip" data-type="hotel">🏨 Hotel</div>
+      <div class="chip" data-type="architektura">🏛️ Atelier</div>
+      <div class="chip" data-type="administrativa">🏢 Admin.</div>
+      <div class="chip" data-type="kultura">🎨 Kultura</div>
+      <div class="chip" data-type="prumysl">🏭 Průmysl</div>
+      <div class="chip" data-type="vzdelavani">🎓 Vzdělávání</div>
+      <div class="chip" data-type="wellness">🛁 Wellness</div>
+    </div>
+
+    <div class="filter-group-label">Poslední vstup nejpozději</div>
+    <div class="chip-row" id="timeChips">
+      <div class="chip active" data-max="0">Vše</div>
+      <div class="chip" data-max="840">≤ 14:00</div>
+      <div class="chip" data-max="960">≤ 16:00</div>
+      <div class="chip" data-max="1020">≤ 17:00</div>
+      <div class="chip" data-max="1080">≤ 18:00</div>
+    </div>
+  </div>
+</header>
+
+<div class="sort-bar">
+  <span class="count-label" id="countLabel">10 míst</span>
+  <button class="sort-btn" onclick="toggleSort()" id="sortBtn">Nejdříve končí ↑</button>
+</div>
+
+<div class="cards" id="cards"></div>
+
+<script>
+const VENUES = [
+  {
+    id: 'grandpalace',
+    name: 'Grand Palace Brno',
+    type: 'hotel',
+    typeLabel: 'Hotel',
+    icon: '🏨',
+    rows: [
+      { icon: '🕐', text: 'Prohlídka: 13:30', cap: 40, last: true }
+    ],
+    lastMin: 13*60+30,
+    lastTime: '13:30',
+    mapQ: 'Grand Palace Brno náměstí Svobody',
+    webUrl: 'https://openhousebrno.cz/cs/grand-palace-brno',
+    note: ''
+  },
+  {
+    id: 'grandhotel',
+    name: 'Grandhotel Brno',
+    type: 'hotel',
+    typeLabel: 'Hotel',
+    icon: '🏨',
+    rows: [
+      { icon: '🕐', text: 'Prohlídka v AJ: 15:00', cap: 20, last: true }
+    ],
+    lastMin: 15*60,
+    lastTime: '15:00',
+    mapQ: 'Grandhotel Brno Benešova',
+    webUrl: 'https://openhousebrno.cz/cs/grandhotel-brno',
+    note: 'Prohlídka vedena v angličtině'
+  },
+  {
+    id: 'jakobsen',
+    name: 'Jakobsen Atelier',
+    type: 'architektura',
+    typeLabel: 'Atelier',
+    icon: '🏛️',
+    rows: [
+      { icon: '🚶', text: 'Volný vstup do 17:00', cap: null, last: true }
+    ],
+    lastMin: 17*60,
+    lastTime: '17:00',
+    mapQ: 'Jakobsen Atelier Brno',
+    webUrl: 'https://openhousebrno.cz/cs/jakobsen-atelier',
+    note: ''
+  },
+  {
+    id: 'kancelar',
+    name: 'Kancelář architekta města Brna',
+    type: 'administrativa',
+    typeLabel: 'Administrativa',
+    icon: '🏢',
+    rows: [
+      { icon: '🕐', text: 'Prohlídka: 14:00', cap: null, last: true }
+    ],
+    lastMin: 14*60,
+    lastTime: '14:00',
+    mapQ: 'Kancelář architekta města Brna Malinovského náměstí',
+    webUrl: 'https://openhousebrno.cz/cs/kancelar-architekta-mesta-brna',
+    note: ''
+  },
+  {
+    id: 'kristkuv',
+    name: 'Krištkův dům',
+    type: 'kultura',
+    typeLabel: 'Kultura',
+    icon: '🎨',
+    rows: [
+      { icon: '🎭', text: 'Vystoupení: 21:00', cap: 50, last: true }
+    ],
+    lastMin: 21*60,
+    lastTime: '21:00',
+    mapQ: 'Krištkův dům Brno',
+    webUrl: 'https://openhousebrno.cz/cs/kristkuv-dum',
+    note: 'Vystoupení 50 umělců'
+  },
+  {
+    id: 'urban',
+    name: 'Urban centrum',
+    type: 'administrativa',
+    typeLabel: 'Administrativa',
+    icon: '🏢',
+    rows: [
+      { icon: '🚶', text: 'Volný vstup do 18:00', cap: null, last: true }
+    ],
+    lastMin: 18*60,
+    lastTime: '18:00',
+    mapQ: 'Urban centrum Brno',
+    webUrl: 'https://openhousebrno.cz/cs/urban-centrum',
+    note: ''
+  },
+  {
+    id: 'veletrhy',
+    name: 'Veletrhy Brno',
+    type: 'prumysl',
+    typeLabel: 'Výstaviště',
+    icon: '🏭',
+    rows: [
+      { icon: '🚶', text: 'Věž, zámeček, adm. budova: do 18:00', cap: null, last: true },
+      { icon: '🚴', text: 'Velodrom: každou hod., poslední 16:15', cap: 40, last: false }
+    ],
+    lastMin: 18*60,
+    lastTime: '18:00',
+    mapQ: 'BVV Veletrhy Brno Výstaviště',
+    webLinks: [
+      { label: 'Adm. budova', url: 'https://openhousebrno.cz/cs/administrativni-budova-veletrhy-brno' },
+      { label: 'Velodrom',    url: 'https://openhousebrno.cz/cs/velodrom' },
+      { label: 'Zámeček',     url: 'https://openhousebrno.cz/cs/baueruv-zamecek-veletrhy-brno' },
+      { label: 'Věž',         url: 'https://openhousebrno.cz/cs/vez-pavilonu-g-brnenske-vystaviste' }
+    ],
+    note: ''
+  },
+  {
+    id: 'vut',
+    name: 'VUT Tržnice',
+    type: 'vzdelavani',
+    typeLabel: 'Vzdělávání',
+    icon: '🎓',
+    rows: [
+      { icon: '🚶', text: 'Volný vstup do 19:00', cap: null, last: true }
+    ],
+    lastMin: 19*60,
+    lastTime: '19:00',
+    mapQ: 'VUT Tržnice Brno centrum',
+    webUrl: 'https://openhousebrno.cz/cs/centrum-vut-trznice',
+    note: ''
+  },
+  {
+    id: 'jatky',
+    name: 'Bývalé městské jatky',
+    type: 'prumysl',
+    typeLabel: 'Průmysl',
+    icon: '🏭',
+    rows: [
+      { icon: '🕐', text: 'Prohlídky každou hodinu, poslední 16:00', cap: null, last: true }
+    ],
+    lastMin: 16*60,
+    lastTime: '16:00',
+    mapQ: 'Bývalé jatky Brno Renneská',
+    webUrl: 'https://openhousebrno.cz/cs/areal-byvalych-mestskych-jatek',
+    note: ''
+  },
+  {
+    id: 'lazne',
+    name: 'Lázně Rašínova',
+    type: 'wellness',
+    typeLabel: 'Wellness',
+    icon: '🛁',
+    rows: [
+      { icon: '🕐', text: 'Prohlídky každou hodinu, poslední 17:00', cap: null, last: true }
+    ],
+    lastMin: 17*60,
+    lastTime: '17:00',
+    mapQ: 'Lázně Rašínova Brno',
+    webUrl: 'https://openhousebrno.cz/cs/lazne-rasinova',
+    note: ''
+  }
+];
+
+// ── State ──
+let visited = JSON.parse(localStorage.getItem('oh26-visited') || '{}');
+let hideVisited = false;
+let activeType = 'all';
+let activeTimeMax = 0;
+let sortAlpha = false;
+
+function save() { localStorage.setItem('oh26-visited', JSON.stringify(visited)); }
+
+function urgentClass(min) {
+  const now = new Date();
+  const nowMin = now.getHours()*60 + now.getMinutes();
+  const diff = min - nowMin;
+  return diff > 0 && diff <= 90 ? 'urgent' : '';
+}
+
+// ── Render ──
+function render() {
+  let list = VENUES.filter(v => {
+    if (hideVisited && visited[v.id]) return false;
+    if (activeType !== 'all' && v.type !== activeType) return false;
+    if (activeTimeMax > 0 && v.lastMin > activeTimeMax) return false;
+    return true;
+  });
+
+  list = sortAlpha
+    ? list.slice().sort((a,b) => a.name.localeCompare(b.name,'cs'))
+    : list.slice().sort((a,b) => a.lastMin - b.lastMin);
+
+  const n = list.length;
+  document.getElementById('countLabel').textContent =
+    n === 0 ? 'Žádná místa' : n === 1 ? '1 místo' : `${n} míst`;
+
+  const el = document.getElementById('cards');
+  if (!n) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">🔍</div>Žádná místa neodpovídají filtru</div>`;
+    return;
+  }
+
+  el.innerHTML = list.map(v => {
+    const done = !!visited[v.id];
+    const rowsHtml = v.rows.map(r => `
+      <div class="sched-row">
+        <span class="sched-icon">${r.icon}</span>
+        <span class="sched-text">${r.text}</span>
+        ${r.cap ? `<span class="badge-cap">👥 max ${r.cap}</span>` : ''}
+        ${r.last ? `<span class="badge-last ${urgentClass(v.lastMin)}">↩ ${v.lastTime}</span>` : ''}
+      </div>`).join('');
+
+    const mapUrl = `https://maps.google.com/?q=${encodeURIComponent(v.mapQ)}`;
+
+    return `<div class="card ${done?'visited':''}" id="c-${v.id}">
+      <div class="card-top">
+        <div class="card-icon">${v.icon}</div>
+        <div class="card-title-area">
+          <div class="card-name">${v.name}</div>
+          <span class="type-badge t-${v.type}">${v.typeLabel}</span>
+        </div>
+        <div class="check-circle ${done?'done':''}" onclick="toggle('${v.id}')">${done?'✓':''}</div>
+      </div>
+      <div class="schedule-box">${rowsHtml}</div>
+      ${v.note ? `<div class="note">ℹ️ ${v.note}</div>` : ''}
+      <div class="card-actions">
+        <a class="btn btn-map" href="${mapUrl}" target="_blank">📍 Na mapě</a>
+        ${!v.webLinks ? `<a class="btn btn-web" href="${v.webUrl}" target="_blank">🌐 Web</a>` : ''}
+      </div>
+      ${v.webLinks ? `<div class="web-links">${v.webLinks.map(l =>
+        `<a class="btn-sub" href="${l.url}" target="_blank">🌐 ${l.label}</a>`
+      ).join('')}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function toggle(id) {
+  visited[id] = !visited[id];
+  save();
+  render();
+}
+
+function toggleHideVisited() {
+  hideVisited = !hideVisited;
+  const btn = document.getElementById('hideBtn');
+  btn.classList.toggle('active', hideVisited);
+  btn.textContent = hideVisited ? '✓ Skryto' : 'Skrýt ✓';
+  render();
+}
+
+function toggleSort() {
+  sortAlpha = !sortAlpha;
+  document.getElementById('sortBtn').textContent = sortAlpha ? 'Název A–Z' : 'Nejdříve končí ↑';
+  render();
+}
+
+// ── Chip listeners ──
+document.getElementById('typeChips').addEventListener('click', e => {
+  const chip = e.target.closest('.chip');
+  if (!chip) return;
+  document.querySelectorAll('#typeChips .chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  activeType = chip.dataset.type;
+  render();
+});
+
+document.getElementById('timeChips').addEventListener('click', e => {
+  const chip = e.target.closest('.chip');
+  if (!chip) return;
+  document.querySelectorAll('#timeChips .chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  activeTimeMax = parseInt(chip.dataset.max);
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
